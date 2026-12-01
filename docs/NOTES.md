@@ -64,6 +64,7 @@ Hướng dẫn cài đặt, cấu trúc thư mục, routes và quy ước Tailwi
 - **Tua lùi 1 tick** (khoảng 3ms, xem `setSongTime`). Nếu tua đúng vào tick của một nốt, Tone có lúc làm tròn sang tick sau và bỏ mất nốt đó. Đồng hồ trên Control Bar cộng 10ms khi hiển thị để tua tới 1:00 vẫn hiện `1:00`.
 - **Thứ tự trong Restart/tua:** gọi `silenceNow()` **trước** rồi mới `setSongTime()`. Làm ngược lại thì có lúc nốt nằm đúng điểm tua bị coi là sự kiện cũ và bị bỏ.
 - **Sự kiện `pause`/`stop` của Transport** làm Control Bar tắt âm và xóa phím sáng. Khi làm Wait Mode (T-09B) phải tách "dừng do người dùng bấm" khỏi "dừng để chờ", nếu không phím người chơi đang giữ sẽ bị xóa (đã ghi trong WBS).
+- **Play mode có test** (`audio/sheetPlayer.test.js`, Tone.js giả lập). Sửa logic chờ hợp âm (`handleChordReached`, `handleUserNote`, `EARLY_PRESS_WINDOW_MS`) thì chạy `npm test`; cố ý đổi hành vi thì sửa test cho khớp.
 - **Phím tắt Practice:** bảng phím lấy từ `practiceKeys` của `GET /api/v1/piano`, tra theo `event.code` nên Shift không ảnh hưởng. `useKeyboardInput` bỏ qua phím khi focus đang ở ô gõ chữ (ô search, form), nhưng **không** bỏ qua khi focus ở thanh trượt (timeline, âm lượng). Ô select chọn xong tự bỏ focus.
 - **Thứ tự khóa trong object:** JavaScript luôn xếp khóa dạng số (`"0"`–`"9"`) lên trước, nên đừng lấy "phím đầu/cuối" theo thứ tự `Object.values(noteByKey)` (lỗi cũ: nhãn hiện `E2-C6` thay vì `C1-C6`).
 - **Waterfall không vẽ chữ tên nốt** (bỏ ngày 2026-11-20 theo yêu cầu). Tên nốt chỉ hiện trên phím đàn.
@@ -120,7 +121,7 @@ Hướng dẫn cài đặt, cấu trúc thư mục, routes và quy ước Tailwi
 - **`VITE_API_URL` gắn vào code lúc build** (khai báo trong job `deploy` của workflow; deploy tay thì đặt biến này trước `npm run build`). Đổi URL Backend thì phải build lại.
 - `wrangler.jsonc` bật `not_found_handling: "single-page-application"`: mọi đường dẫn không phải file đều trả `index.html` cho React Router. Đừng thêm `public/404.html`.
 - Domain Frontend mới (vd thêm `www`) thì thêm vào `CORS_ORIGIN` của Backend, nếu không trình duyệt chặn request.
-- Test component FE: chưa viết.
+- Test component FE: chưa viết (Play mode đã có test logic ở `audio/sheetPlayer.test.js`, chưa có test giao diện).
 
 ## 6. Kiểm tra trước khi tạo PR
 
