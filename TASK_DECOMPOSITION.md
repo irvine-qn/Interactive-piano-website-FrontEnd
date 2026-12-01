@@ -10,7 +10,8 @@
 > - Mã task có tiền tố repo: `[BE]` = `Interactive-piano-website-Backend`, `[FE]` = `Interactive-piano-website-FrontEnd`. File WBS duy nhất nằm ở repo FE.
 > - Mỗi sub-task chỉ đụng vài file, có thể review/commit độc lập. Cột Contract ghi rõ file bị ảnh hưởng và task phụ thuộc (`Phụ thuộc:`).
 > - Không sửa code của Feature HomePage (`pages/HomePage.jsx`, `features/home/*`). Code dùng chung với Home (`features/piano/audio/toneEngine.js`, `components/common/*`, `index.css`, BE `/piano`, `/frequencies`) chỉ được sửa nếu không đổi hành vi của Home.
-> - Task `[BE]` có thêm/đổi API thì cập nhật luôn mục *Available API* trong README của BE.
+> - Task `[BE]` có thêm/đổi API thì cập nhật luôn `docs/openapi.yaml` (Swagger, `npm test` kiểm tra), `docs/api.md` và mục *Available API* trong README của BE.
+> - **Deploy (từ 2026-12-01):** merge vào `main` là tự deploy lên production (`fiano.date`, `api.fiano.date`). Làm trên nhánh tách từ `develop`, PR vào `develop` (CI phải ✅), rồi PR `develop` → `main`.
 > - **Ngôn ngữ giao diện: tiếng Anh** (thống nhất với Quỳnh từ 2026-11). Comment trong code và WBS vẫn viết tiếng Việt.
 > - DB: chỉ dùng **Prisma** (schema + migration) cho mọi bảng, không tạo bảng bằng SQL lúc server khởi động.
 > - Thứ tự thực hiện: ~~Hạ tầng chung → Sheet Library (BE → FE) → C-06 → C-07 → C-08 → Piano Workspace (T-05 → T-08)~~ (xong) → **User upload sheet (MIDI)** (nhánh `upload-midi`, tách từ `develop` ngày 2026-11-06) → C-04, ~~C-05~~, ~~E-02~~, T-10. Giao diện mobile (MB-xx) và sửa Workspace (WS-xx): xong ngày 2026-11-20. User profile / edit profile: Quỳnh làm. Wait Mode (T-09): Quỳnh đã làm (chế độ **Play**), xem mục *Thay đổi của Quỳnh sau khi merge*.
@@ -78,17 +79,18 @@
 | **AU-04** `[BE]` | Hạn mức upload | Giới hạn số bài / dung lượng mỗi tài khoản. Hiện đăng ký không cần xác minh email nên DB có thể bị làm đầy. | To Do |
 | **AU-05** `[BE]` | Cấu hình bảo mật | Giới hạn CORS theo domain FE, thêm `helmet`, dừng server khi thiếu `JWT_SECRET`, giới hạn mật khẩu 72 byte (bcrypt chỉ dùng 72 byte đầu).  **Kết quả (2026-11-26):** CORS theo `CORS_ORIGIN` (production thiếu thì server không khởi động). **(2026-12-01):** thêm `helmet` (bỏ `X-Powered-By`, `Cross-Origin-Resource-Policy: cross-origin` cho ảnh hồ sơ), test `src/app.test.js`; `npm audit fix` cả 2 repo (FE 0 lỗi; BE còn 3 high trong chuỗi `prisma` → `effect`, chờ Prisma vá). Còn `JWT_SECRET`, giới hạn 72 byte. | In Progress |
 | **AU-06** `[BE+FE]` | Thu hồi token | JWT nằm trong `localStorage`, sống 7 ngày, không thu hồi được. Cân nhắc token ngắn hạn + refresh token. | To Do |
-| **DP-01** `[BE+FE]` | Deploy (Bình) | FE: Cloudflare Workers (Static Assets), domain `fiano.date`. BE: Railway gói Hobby, Singapore, `api.fiano.date`. DB: Neon gói Free, Singapore. Email: Resend. Deploy từ nhánh `main`; biến môi trường production chỉ đặt trên dashboard.  **Kết quả (2026-11-26):** Neon đã migrate và seed; BE chạy trên Railway (domain tạm `*.up.railway.app`). Nhánh `prepare-deploy`: BE thêm `CORS_ORIGIN`, `TRUST_PROXY`, gửi mail qua Resend; FE thêm `wrangler.jsonc`. Còn: FE lên Workers, gắn domain, cấu hình Resend, cấp quyền GitHub App (Railway, Cloudflare) cho `irvine-qn`.  **Kết quả (2026-11-26 → 12-01):** web chạy ở `https://fiano.date` (+ `www`) và `https://api.fiano.date`; email gửi qua Resend từ `no-reply@fiano.date`; Railway gói Hobby. Thêm CI (`.github/workflows/ci.yml` cả 2 repo) và job tự deploy FE bằng GitHub Actions. Còn: Quỳnh cài Railway App và thêm 2 secret Cloudflare cho repo FrontEnd (hướng dẫn: `docs/HUONG_DAN_QUYNH_TU_DONG_DEPLOY.md` ở thư mục gốc); tới lúc đó deploy vẫn làm tay. | In Progress |
-| **AU-07** `[BE+FE]` | Xác minh email | Có cột `isVerified` và giao diện *Not verified* nhưng chưa có API.  **Kết quả (2026-11-20):** xong cùng A-R04. Còn thiếu nút *gửi lại email xác thực* trên giao diện (API đã có). | Done |
+| **DP-01** `[BE+FE]` | Deploy (Bình) | FE: Cloudflare Workers (Static Assets), domain `fiano.date`. BE: Railway gói Hobby, Singapore, `api.fiano.date`. DB: Neon gói Free, Singapore. Email: Resend. Deploy từ nhánh `main`; biến môi trường production chỉ đặt trên dashboard.  **Kết quả (2026-11-26):** Neon đã migrate và seed; BE chạy trên Railway (domain tạm `*.up.railway.app`). Nhánh `prepare-deploy`: BE thêm `CORS_ORIGIN`, `TRUST_PROXY`, gửi mail qua Resend; FE thêm `wrangler.jsonc`. Còn: FE lên Workers, gắn domain, cấu hình Resend, cấp quyền GitHub App (Railway, Cloudflare) cho `irvine-qn`.  **Kết quả (2026-11-26 → 12-01):** web chạy ở `https://fiano.date` (+ `www`) và `https://api.fiano.date`; email gửi qua Resend từ `no-reply@fiano.date`; Railway gói Hobby. Thêm CI (`.github/workflows/ci.yml` cả 2 repo) và job tự deploy FE bằng GitHub Actions. **Kết quả (2026-12-01, xong):** Quỳnh cài Railway App (repo Backend) và thêm 2 secret Cloudflare cho repo FrontEnd theo `docs/HUONG_DAN_QUYNH_TU_DONG_DEPLOY.md` (thư mục gốc). Merge vào `main` giờ tự deploy cả hai phần: BE qua Railway, FE qua job *Deploy to Cloudflare Workers* của GitHub Actions (lần chạy đầu lỗi 3 lần do secret `CLOUDFLARE_ACCOUNT_ID` sai, sửa xong thì chạy được). Railway không có tuỳ chọn "Wait for CI". Còn mở (không chặn): cảnh báo `sslmode` trong log Railway, chưa có backup `pg_dump` định kỳ, chưa có CSP/HSTS cho `fiano.date`. | Done |
+| **AU-07** `[BE+FE]` | Xác minh email | Có cột `isVerified` và giao diện *Not verified* nhưng chưa có API.  **Kết quả (2026-11-20):** xong cùng A-R04. Nút *Send a new link* (gửi lại email xác thực) có trên trang `/verify-email` khi link sai hoặc hết hạn; chưa có trên trang hồ sơ. | Done |
 
 #### Nhóm 2: Chất lượng
 
 | Sub-Task | Component | Contract & Constraints | Status |
 | :--- | :--- | :--- | :--- |
-| **AU-08** `[BE+FE]` | CI + E2E | CI chạy lint / test / build; vài test E2E cho đăng nhập, upload, sửa bài, đổi ảnh. FE chưa có test component.  **Kết quả (2026-11-20):** BE có ESLint (`npm run lint`); FE sửa cấu hình ESLint, hết 266 lỗi giả. Cả hai lint sạch. Còn CI và E2E.  **Kết quả (2026-12-01):** CI bằng GitHub Actions ở cả 2 repo (PR và push vào `develop` / `main`): BE `npm ci` + lint + test, FE `npm ci` + lint + test + build, Node 24. Thêm 7 test Play mode (`sheetPlayer.test.js`, đã thử cố ý làm hỏng code 3 cách, test đều bắt được) và `uploads:smoke` chạy với DB local: 18/18 đạt. Lighthouse trên production: Performance desktop 98–100 / mobile 83–88, Accessibility 97–100. Còn E2E và test component. | In Progress |
+| **AU-08** `[BE+FE]` | CI + E2E | CI chạy lint / test / build; vài test E2E cho đăng nhập, upload, sửa bài, đổi ảnh. FE chưa có test component.  **Kết quả (2026-11-20):** BE có ESLint (`npm run lint`); FE sửa cấu hình ESLint, hết 266 lỗi giả. Cả hai lint sạch. Còn CI và E2E.  **Kết quả (2026-12-01):** CI bằng GitHub Actions ở cả 2 repo (PR và push vào `develop` / `main`): BE `npm ci` + lint + test, FE `npm ci` + lint + test + build, Node 24. Thêm 7 test Play mode (`sheetPlayer.test.js`, đã thử cố ý làm hỏng code 3 cách, test đều bắt được) và `uploads:smoke` chạy với DB local: 18/18 đạt. Lighthouse trên production sau khi deploy (trung vị 3 lần): Performance desktop 93–99 / mobile 89–93, Accessibility 100 ở mọi trang. BE thêm 5 test giữ `docs/openapi.yaml` khớp code (DOC-01). Tổng: BE 82 test, FE 49 test. Còn E2E và test component. | In Progress |
+| **DOC-01** `[BE]` | Tài liệu API Swagger (Bình) | OpenAPI 3.1 cho mọi route, hiển thị bằng Swagger UI.  **Kết quả (2026-12-01):** `docs/openapi.yaml` (29 thao tác = 28 route + `GET /`), Swagger UI ở `/api/docs` (production `https://api.fiano.date/api/docs`), JSON ở `/api/docs/openapi.json`. Test `src/lib/openapi.test.js` báo lỗi khi route trong code thiếu trong spec hoặc sai mức xác thực. Redocly lint 0 lỗi. | Done |
 | **AU-09** `[BE]` | Vận hành | Dockerfile cho app, health check có kiểm tra DB, log có cấu trúc. | To Do |
 | **AU-10** `[BE+FE]` | Dọn code thừa | Gỡ `file-type` (BE); xoá `features/collections` trống; xoá `package.json` + `node_modules` ở thư mục gốc; xoá `console.log` ở `toneEngine.js`. Xem từng export có thể thừa. FE: `playNote`, `stopAllNotes`, `getBaseBpm`, `volumeToDb`, `DEFAULT_SORT`, `SORT_OPTIONS`, `INITIAL_FIELDS`, `BLACK_KEY_RATIO`, `PRACTICE_MIN_NOTES`, `PRACTICE_IDLE_GAP_MS`. BE: `measureDifficulty`, `RESERVED_IDS`. **Giữ** `pg` (Prisma adapter cần) và `getUserSheets` nếu sắp làm profile công khai.  **Kết quả (2026-11-20):** đã xoá `playNote`, `getBaseBpm`, `console.log` ở `toneEngine.js`; xoá thư mục trống BE (`features/collections`, `common/utils`, `features/auth/strategies`, `features/sheets/helpers`, `types`); xoá ảnh không dùng (`default-avatar.jpeg`, `fiano-logo.png`, `fox-mascot.png`). Các export còn lại được dùng trong chính file hoặc trong test nên giữ. Còn: gỡ `file-type` (BE), xoá `package.json` ở thư mục gốc. | In Progress |
-| **AU-11** `[BE+FE]` | Tính năng chưa có trong `README_main.md` | Theo dõi người dùng, bộ sưu tập / danh sách phát, nhãn định danh. Cần chốt phạm vi. | To Do |
+| **AU-11** `[BE+FE]` | Tính năng chưa có trong tài liệu thiết kế chung (`Tài liệu tổng hợp Web app.md`, trước đây gọi là `README_main.md`) | Theo dõi người dùng, bộ sưu tập / danh sách phát, nhãn định danh. Cần chốt phạm vi. | To Do |
 
 #### Nhóm 3: Khi có người dùng thật (scale)
 
@@ -132,7 +134,7 @@ Tách bundle FE: xem **C-05** (Done).
 | :--- | :--- | :--- | :--- |
 | **T-01A** | Khởi tạo Kiến trúc | Tạo folder `src/features/workspace`. Khởi tạo Zustand Store (`useWorkspaceStore.js`) với state `currentMode: 'FREE_PLAY'` và `activeKeys: []`. Tạo `WorkspacePage.jsx` rỗng. | Done |
 | **T-01B** | UI Bàn phím | Tạo `PianoKeyboard.jsx` và `Key.jsx`. Sử dụng Tailwind CSS xếp layout các phím. Tính toán `z-index` và `position: absolute` chuẩn xác để phím đen nằm đè lên phím trắng. | Done |
-| **T-01C** | Audio Engine | Cài đặt `tone` và `@tonejs/piano`. Tạo `audio/ToneEngine.js` chứa logic khởi tạo Sampler và load Soundfont. Viết hàm `playNote(note)` và `releaseNote(note)`. | Done |
+| **T-01C** | Audio Engine | Cài đặt `tone` và `@tonejs/piano`. Tạo `audio/ToneEngine.js` chứa logic khởi tạo Sampler và load Soundfont. Viết hàm `playNote(note)` và `releaseNote(note)`. **Thực tế:** không dùng `@tonejs/piano`; engine nằm ở `features/piano/audio/toneEngine.js`, dùng `Tone.Sampler` với mẫu âm Salamander (`tonejs.github.io`), `playNote` đã bỏ sau đó (AU-10). | Done |
 | **T-01D** | Tương tác Chuột | Gắn `onMouseDown`, `onMouseUp`, `onMouseLeave` vào `Key.jsx`. Gọi Audio Engine phát tiếng và cập nhật mảng `activeKeys` trong Zustand để đổi màu phím. | Done |
 | **T-01E** | Tương tác Bàn phím | Map phím vật lý (A, S, D, W) với nốt nhạc tương ứng. Dùng Global Event Listener cho `keydown`/`keyup`. Phải chặn sự kiện auto-repeat của HĐH khi đè phím lâu. | Done |
 | **T-02** | Control Bar | Cài đặt `lucide-react`. Dựng UI thanh điều khiển gồm cụm Mode Selector (Tự Do, Luyện Tập, Tự Động) và cụm Playback (Play, Pause, Volume). Nối state `currentMode` từ Zustand để highlight nút đang chọn. | Done |
@@ -276,8 +278,8 @@ Ghi lại để biết code hiện tại khác gì so với các task ở trên.
 
 ### Sub feature: User profile (Quỳnh)
 
-> **Hiện trạng:** `pages/profile/UserProfilePage.jsx` mới có banner chào mừng, tên hiển thị và `@username`, đọc từ `useAuthStore`. Backend chưa có API người dùng.
-> **Contract API theo `README_main.md` mục 6.2.** Task `[BE]` đổi API thì cập nhật `docs/api.md` + README của BE.
+> **Hiện trạng (lúc lập kế hoạch, 2026-11-05):** `pages/profile/UserProfilePage.jsx` mới có banner chào mừng, tên hiển thị và `@username`, đọc từ `useAuthStore`. Backend chưa có API người dùng. (Nay đã có đủ API người dùng, xem các task bên dưới.)
+> **Contract API theo tài liệu thiết kế chung `Tài liệu tổng hợp Web app.md` mục 6.2.** Task `[BE]` đổi API thì cập nhật `docs/openapi.yaml` (Swagger), `docs/api.md` và README của BE.
 
 | Sub-Task | Component | Contract & Constraints | Status |
 | :--- | :--- | :--- | :--- |
@@ -289,7 +291,7 @@ Ghi lại để biết code hiện tại khác gì so với các task ở trên.
 
 ### Sub feature: User edit profile (Quỳnh)
 
-> **Phạm vi (`README_main.md` mục 3.4):** sửa Display Name, Bio, Avatar, Background Banner và đổi mật khẩu. `username`, `email` chỉ hiển thị.
+> **Phạm vi (tài liệu thiết kế chung `Tài liệu tổng hợp Web app.md` mục 3.4):** sửa Display Name, Bio, Avatar, Background Banner và đổi mật khẩu. `username`, `email` chỉ hiển thị.
 > **Lưu ảnh (đã chốt):** tạm lưu trong database để chạy local, sau này chuyển sang Cloudinary. Ảnh nằm ở bảng riêng và client chỉ dùng URL, để khi chuyển chỉ phải đổi phần lưu và phục vụ ảnh.
 
 | Sub-Task | Component | Contract & Constraints | Status |
@@ -373,7 +375,7 @@ Ghi lại để biết code hiện tại khác gì so với các task ở trên.
 | **A-L03** `[FE]` | Lưu phiên đăng nhập | `store/useAuthStore.js`: Zustand `persist` (key `fiano-auth`), `setAuth`, `clearAuth`; khi tải lại trang, token hết hạn thì tự xoá. `lib/axios.js`: tự gắn `Authorization: Bearer`, gặp 401 thì `clearAuth`. | Done |
 | **A-L04** `[FE]` | Bảo vệ route | `routes/RouteGuards.jsx`: `ProtectedRoute` (chưa đăng nhập thì về `/login`, nhớ `from`), `GuestRoute` (đã đăng nhập thì không vào được login/register/forgot). `config/routes.js`, `AppRoutes.jsx`, trang `pages/NotFoundPage.jsx` + route `*`. | Done |
 | **A-L05** `[FE]` | Navbar theo trạng thái đăng nhập | `components/common/navbar.jsx`: khách thấy *Log in* / *Sign up*; đã đăng nhập thấy *Upload*, avatar, menu *Profile* / *Log out*. Đăng xuất thì `clearAuth` và về Home. Có menu mobile. | Done |
-| **A-L06** `[BE+FE]` | Đăng nhập bằng Google | Nút *Continue with Google (coming soon)* đang bị disable trong `LoginForm.jsx`, chưa có logic. `POST /api/v1/auth/google` (`README_main.md` mục 6.1), chưa chọn thư viện. | To Do |
+| **A-L06** `[BE+FE]` | Đăng nhập bằng Google | Nút *Continue with Google (coming soon)* đang bị disable trong `LoginForm.jsx`, chưa có logic. `POST /api/v1/auth/google` (tài liệu thiết kế chung `Tài liệu tổng hợp Web app.md` mục 6.1), chưa chọn thư viện. | To Do |
 
 ### Sub feature: Forgot password
 
@@ -382,7 +384,7 @@ Ghi lại để biết code hiện tại khác gì so với các task ở trên.
 | Sub-Task | Component | Contract & Constraints | Status |
 | :--- | :--- | :--- | :--- |
 | **A-F01** `[FE]` | Trang + form quên mật khẩu | `pages/auth/ForgotPasswordPage.jsx`, `features/auth/components/ForgotPasswordForm.jsx`, hàm `forgotPassword` trong `authApi.js`. Validate email, trạng thái đang gửi, màn hình *Check your inbox*, link về đăng nhập. | Done |
-| **A-F02** `[BE]` | `POST /api/v1/auth/forgot-password` | Tạo token/OTP ngẫu nhiên dùng một lần, có hạn; chỉ lưu bản hash trong DB (migration riêng); gửi qua email bằng Nodemailer. **Chỉ gửi nếu tài khoản đã xác thực email, ngược lại báo lỗi** (`README_main.md` mục 3.5). Có giới hạn tần suất. Phụ thuộc: A-R04.  **Kết quả:** bảng `auth_tokens` (migration `add_auth_tokens`, chỉ lưu SHA-256), link hạn 30 phút, dùng một lần. Chưa xác thực trả `403 EMAIL_NOT_VERIFIED`; email không tồn tại vẫn trả `200` cùng câu để không lộ tài khoản. Rate limit theo AU-03. | Done |
+| **A-F02** `[BE]` | `POST /api/v1/auth/forgot-password` | Tạo token/OTP ngẫu nhiên dùng một lần, có hạn; chỉ lưu bản hash trong DB (migration riêng); gửi qua email bằng Nodemailer. **Chỉ gửi nếu tài khoản đã xác thực email, ngược lại báo lỗi** (tài liệu thiết kế chung `Tài liệu tổng hợp Web app.md` mục 3.5). Có giới hạn tần suất. Phụ thuộc: A-R04.  **Kết quả:** bảng `auth_tokens` (migration `add_auth_tokens`, chỉ lưu SHA-256), link hạn 30 phút, dùng một lần. Chưa xác thực trả `403 EMAIL_NOT_VERIFIED`; email không tồn tại vẫn trả `200` cùng câu để không lộ tài khoản. Rate limit theo AU-03. | Done |
 | **A-F03** `[BE+FE]` | Đặt lại mật khẩu | `POST /api/v1/auth/reset-password` (`{ token, password }`, cùng quy tắc mật khẩu với đăng ký, token dùng xong thì vô hiệu) + trang `/reset-password` mở từ link trong email. Phụ thuộc: A-F02.  **Kết quả:** API `POST /auth/reset-password`; trang `pages/auth/ResetPasswordPage.jsx` + `features/auth/components/ResetPasswordForm.jsx` (form, *Password changed!*, *This link has expired* kèm nút gửi link mới). Token đăng nhập cũ vẫn còn hiệu lực (AU-06). | Done |
 
 ### Sub feature: Register
@@ -408,7 +410,7 @@ Ghi lại để biết code hiện tại khác gì so với các task ở trên.
 
 - **Navbar – ô search:** gõ + Enter thì chuyển sang `/library?q=...`.
 - ~~**Navbar – menu**~~ và ~~**Pages** (tách Login/Register/Forgot)~~: Quỳnh đã làm trong Feature Auth.
-- **Database:** PostgreSQL + Prisma, migration theo feature. Bảng `users` đưa vào Prisma ở C-07; Feature User sẽ thêm migration gắn `sheets.uploaderId` → `users.id`. Dịch vụ lưu trữ đã chốt là Cloudinary (`README_main.md`). Ảnh của edit profile tạm lưu trong database để chạy local, chuyển lên Cloudinary sau; file MIDI (Bình) cần thống nhất có làm tương tự không.
-- `index.html` chưa có favicon (trình duyệt báo 404 `/favicon.ico` ở mọi trang).
+- **Database:** PostgreSQL + Prisma, migration theo feature. Bảng `users` đưa vào Prisma ở C-07; Feature User sẽ thêm migration gắn `sheets.uploaderId` → `users.id`. Dịch vụ lưu trữ đã chốt là Cloudinary (tài liệu thiết kế chung `Tài liệu tổng hợp Web app.md`). Ảnh hồ sơ và file MIDI hiện vẫn lưu trong database (cả trên production); đã thống nhất sau này chuyển cả hai lên Cloudinary (AU-12).
+- Favicon: `index.html` dùng `/favicon.svg` (đã sửa từ 2026-11-18).
 - HomePage hiện lỗi đỏ "Unable to access MIDI devices…" khi người dùng không cấp quyền Web MIDI; nên ẩn hoặc diễn đạt nhẹ hơn.
 - **Upload:** chỉ nhận file MIDI. Engine: `src/features/uploads/midiToSheet.js` (BE), xem mục *User upload sheet (Bình)*.

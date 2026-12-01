@@ -5,6 +5,13 @@ Mục **Cần làm sau khi pull** là các lệnh phải chạy trên máy của
 
 ---
 
+## 2026-12-01 – Tự deploy khi merge vào `main`
+
+- Secret Cloudflare đã thêm vào repo: **merge vào `main` là GitHub Actions tự build và deploy lên `https://fiano.date`** (job *Deploy to Cloudflare Workers*, chạy sau lint / test / build). Backend cũng tự deploy trên Railway.
+- API có tài liệu Swagger ở `https://api.fiano.date/api/docs`.
+
+**Cần làm sau khi pull:** không có. Làm việc theo luồng nhánh tính năng → PR vào `develop` → PR `develop` → `main` (README › Development Workflow).
+
 ## 2026-12-01 – Test Play mode, accessibility, cập nhật thư viện
 
 - **Test Play mode** (`features/workspace/audio/sheetPlayer.test.js`, 7 test, Tone.js được giả lập): dừng đúng ở hợp âm, chỉ đi tiếp khi bấm đủ nốt bắt buộc, bấm sớm ≤ 400 ms vẫn được tính, Auto Play không dừng, bấm nốt đầu thì bắt đầu bài.

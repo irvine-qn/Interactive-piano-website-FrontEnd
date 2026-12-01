@@ -14,10 +14,11 @@ Hướng dẫn cài đặt, cấu trúc thư mục, routes và quy ước Tailwi
 | HomePage (`pages/HomePage.jsx`, `features/home/*`)                                                                                | **Quỳnh**                           | Bình **không sửa**. Cần dùng lại thì import (vd. Workspace dùng `features/home/api/pianoApi.js`)                                       |
 | Auth (`features/auth/*`, `pages/auth/*`, `RouteGuards.jsx`, `useAuthStore.js`), Navbar mới, `NotFoundPage`                 | **Quỳnh**                           | Riêng chữ thương hiệu trên Navbar (C-04) Bình làm, giữ nguyên phần còn lại của Quỳnh                                                    |
 | Sheet Library (`features/library/*`, `pages/LibraryPage.jsx`)                                                                     | **Bình** (nhánh `sheet-library`) | Quỳnh **không sửa**                                                                                                                           |
-| Piano Workspace (`features/workspace/*`, `pages/WorkspacePage.jsx`)                                                               | **Bình** (nhánh `sheet-library`) | Quỳnh **không sửa**, kể cả Wait Mode (T-09) đang pending                                                                                   |
+| Piano Workspace (`features/workspace/*`, `pages/WorkspacePage.jsx`)                                                               | **Bình** (nhánh `sheet-library`) | Chế độ **Play** (T-09, `audio/sheetPlayer.js`), khuông nhạc VexFlow (`canvas/sheetMusicScore.jsx`), đàn MIDI (`useMidiInput`), lưu lượt chơi (`usePracticeSession`) và dời khung nhìn trên mobile (`useFollowNotes`) do **Quỳnh** làm. Sửa phần của người kia thì báo trước |
 | User profile + User edit profile (`pages/profile/*`: trang profile, trang chỉnh sửa profile, ảnh avatar)                         | **Quỳnh**                           | Bình **không sửa**                                                                                                                            |
 | User upload sheet (`features/upload/*`, `pages/UploadPage.jsx`, nhãn *Private* / *Uploaded by* trong `features/library/*`) | **Bình**                            | Quỳnh **không sửa**. Trang profile lấy bài của một người qua `getUserSheets(userId)` (`features/upload/api/uploadApi.js`, đã có) |
-| Bài đã lưu của người dùng                                                                                                     | Chưa phân công                          |                                                                                                                                                        |
+| Bài đã lưu của người dùng                                                                                                     | Chưa phân công                          | Tab *Saved collections* hiện là các bài đã thích (`GET /sheets/liked`); playlist / bộ sưu tập riêng chưa có                       |
+| Deploy và CI/CD (`.github/workflows/ci.yml`, `wrangler.jsonc`, Cloudflare)                                                         | **Bình**                            | Tài khoản Cloudflare do Bình giữ; secret của repo do Quỳnh (chủ tài khoản GitHub `irvine-qn`) thêm                                  |
 | Code dùng chung: `features/piano/audio/toneEngine.js`, `components/common/*`, `index.css`, `lib/axios.js`                    | Cả hai                                    | Chỉ sửa nếu **không đổi hành vi** của phần người kia. Sửa xong mở thử Home, Library, Workspace                                     |
 
 > Phân công giữa **Nguyễn Thanh Bình** và **Nguyễn Thị Ngọc Quỳnh**. Khi đọc tài liệu/WBS này để làm việc, chỉ làm phần của người đang được giao; phần của người kia thì không sửa, cần đổi thì báo để người đó làm.
@@ -29,7 +30,7 @@ Hướng dẫn cài đặt, cấu trúc thư mục, routes và quy ước Tailwi
 - **`pages/` phẳng (2026-10-29):** mỗi page là một file trong `pages/` (riêng auth/profile có thư mục con). `pages/sheet/` đã bỏ.
 - **Giao diện tiếng Anh (2026-11-04):** mọi chữ trên UI viết tiếng Anh; comment trong code và WBS viết tiếng Việt.
 - **Workspace (2026-11-04 → 11-05):**
-  - Bỏ chế độ FREE_PLAY. Còn 2 chế độ là **Auto Play** (mặc định, bài tự phát) và **Wait Mode** (người dùng tự chơi).
+  - Bỏ chế độ FREE_PLAY. Còn 2 chế độ là **Auto Play** (mặc định, bài tự phát) và **Play** (trước gọi là Wait Mode: dừng ở từng hợp âm, người dùng bấm đủ mới chạy tiếp).
   - `/workspace` không có id thì chuyển sang `/library`.
   - Bàn phím 88 phím và waterfall làm lại theo giao diện Home.
   - Control Bar có Restart, âm lượng, tốc độ; header Waterfall có Key labels và Octave Shift.
@@ -102,26 +103,26 @@ Hướng dẫn cài đặt, cấu trúc thư mục, routes và quy ước Tailwi
 | Chunk bản nhạc (VexFlow) 562 kB, Vite vẫn cảnh báo lớn hơn 500 kB                                                                     | Chỉ tải khi bấm *Show sheet music*. Đã bỏ 5 bộ font thừa (C-05). Chunk Tone.js khoảng 420 kB dùng chung cho Home và Workspace       |
 | Mobile: nốt hai tay cách nhau xa hơn số quãng màn hình hiện được thì khung nhìn ưu tiên phần trầm                                  | `pickViewOctave` trong `useFollowNotes.js`. Xoay ngang (4 quãng) để thấy cả hai tay                                                  |
 | Đặt ngón lên phím rồi trượt sang phím khác thì nốt vẫn là phím ban đầu                                                                | Hành vi mặc định của Pointer Events trên cảm ứng. Chưa làm kiểu trượt ngón đổi phím                                                  |
-| `/favicon.ico` báo 404 ở mọi trang                                                                                                    | `index.html` chưa có favicon                                                                                                          |
+| Lighthouse mobile: LCP `/library` 3,7 s, `/workspace` 3,2 s (ngưỡng "tốt" 2,5 s); gợi ý bỏ khoảng 110 KiB JS không dùng ở `/` và `/workspace` | Do chunk Tone.js / VexFlow. Đo ngày 2026-12-01 (trung vị 3 lần); desktop và Accessibility đều tốt                                      |
 
 ## 5. Việc đang chờ
 
 - Review Workspace (T-10): **pending**. Chế độ chờ nốt nay có tên **Play** và đã chạy, logic nằm trong `audio/sheetPlayer.js`.
 - **C-04** chữ thương hiệu trên Navbar mới (giữ con cáo), **C-05** tách bundle.
 - **User profile / edit profile** (Quỳnh): còn đổi mật khẩu và các mục *Coming soon*.
-- **Kết quả đánh giá code (2026-11-07):** AU-01 → AU-17 trong `TASK_DECOMPOSITION.md`. **Chưa nên deploy công khai** khi chưa xong nhóm 1. AU-01 (quên mật khẩu) và AU-07 (xác thực email) đã xong ngày 2026-11-20.
+- **Kết quả đánh giá code (2026-11-07):** AU-01 → AU-17 trong `TASK_DECOMPOSITION.md`. Web đã chạy công khai từ 2026-11-26 trong khi nhóm 1 chưa xong hết: còn AU-02 (đổi mật khẩu, 2FA), AU-04 (hạn mức upload), AU-06 (thu hồi token). AU-01, AU-07 xong ngày 2026-11-20; AU-05 có CORS và `helmet` ở Backend.
 - **Giao diện mobile:** đã sửa đủ 11 trang theo thiết kế (MB-xx). Còn các tính năng chỉ có trong thiết kế (Playlist, Export, Chia sẻ, Lưu nháp, thanh độ mạnh mật khẩu...) và footer theo thiết kế: chờ quyết định.
-- **Chưa có nút gửi lại email xác thực trên giao diện** (API `POST /auth/verify-email/resend` đã có). Tài khoản cũ chưa xác thực thì chưa dùng được Quên mật khẩu.
-- Security: còn AU-04, AU-06; AU-05 mới có giới hạn CORS.
+- **Gửi lại email xác thực:** nút *Send a new link* chỉ có trên trang `/verify-email` (khi link sai hoặc hết hạn), chưa có trên trang hồ sơ. Tài khoản chưa xác thực thì chưa dùng được Quên mật khẩu.
+- **Test:** chưa có test component / giao diện; Play mode có test logic ở `audio/sheetPlayer.test.js`. Chưa có test E2E (AU-08).
 
 ## 5b. Production (Cloudflare Workers)
 
-- **Merge vào `main` là deploy.** GitHub Actions (`.github/workflows/ci.yml`, job `deploy`) chạy lint + test + build, qua thì build lại với `VITE_API_URL=https://api.fiano.date` và `npx wrangler deploy` theo `wrangler.jsonc`. Job cần 2 repository secret `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` (chỉ chủ repo thêm được); chưa có thì job bỏ qua, deploy tay như cũ. Không dùng Cloudflare Workers Builds: Cloudflare không thấy repo nằm trong tài khoản GitHub cá nhân của người khác.
+- **Merge vào `main` là deploy.** GitHub Actions (`.github/workflows/ci.yml`, job `deploy`) chạy lint + test + build, qua thì build lại với `VITE_API_URL=https://api.fiano.date` và `npx wrangler deploy` theo `wrangler.jsonc`. Job cần 2 repository secret `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` (đã thêm ngày 2026-12-01; chỉ chủ repo sửa được). Thiếu secret thì job bỏ qua; secret sai thì job báo lỗi (vd *Invalid account ID*) và web giữ bản cũ. Token Cloudflare hết hạn ngày 2027-12-01. Không dùng Cloudflare Workers Builds: Cloudflare không thấy repo nằm trong tài khoản GitHub cá nhân của người khác.
 - **CI:** mỗi PR và mỗi lần push vào `develop` / `main` chạy `npm ci`, `npm run lint`, `npm test`, `npm run build` (Node 24). PR có dấu ❌ thì sửa trước khi merge.
 - **`VITE_API_URL` gắn vào code lúc build** (khai báo trong job `deploy` của workflow; deploy tay thì đặt biến này trước `npm run build`). Đổi URL Backend thì phải build lại.
 - `wrangler.jsonc` bật `not_found_handling: "single-page-application"`: mọi đường dẫn không phải file đều trả `index.html` cho React Router. Đừng thêm `public/404.html`.
 - Domain Frontend mới (vd thêm `www`) thì thêm vào `CORS_ORIGIN` của Backend, nếu không trình duyệt chặn request.
-- Test component FE: chưa viết (Play mode đã có test logic ở `audio/sheetPlayer.test.js`, chưa có test giao diện).
+- Ảnh hồ sơ tải từ `api.fiano.date` (domain khác). Backend phải giữ `Cross-Origin-Resource-Policy: cross-origin` trong cấu hình `helmet`, nếu không ảnh không hiện.
 
 ## 6. Kiểm tra trước khi tạo PR
 
@@ -141,4 +142,4 @@ Hướng dẫn cài đặt, cấu trúc thư mục, routes và quy ước Tailwi
    - `/workspace` chuyển sang `/library`; `/login`, `/register`, một URL không tồn tại ra trang 404.
    - `/forgot-password` → mở link trong email (hoặc console Backend) → `/reset-password` đổi được mật khẩu; mở lại link thì báo hết hạn. Tương tự `/verify-email`.
    - **Mobile:** DevTools bật Device Toolbar (Ctrl+Shift+M), chọn một điện thoại, tải lại trang. Shortcuts phải ẩn, bàn phím giữ nhiều ngón được, các thanh nút cố định ở đáy (Upload, Edit profile) không che nội dung. Tắt Device Toolbar thì shortcuts hiện lại.
-3. Mở DevTools Console: không có lỗi đỏ mới (ngoài favicon và MIDI ở Home đã biết).
+3. Mở DevTools Console: không có lỗi đỏ mới (ngoài MIDI ở Home đã biết và cảnh báo *AudioContext was not allowed to start* trước lần bấm đầu tiên).
