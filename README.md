@@ -1,3 +1,7 @@
+Link: ​https://fiano.date
+Backend: https://api.fiano.date
+API: 
+
 # Interactive-piano-keyboard-website
 A web-based instrument that contain interactive piano keyboard (you can use both keyboard or mouse) and music sheet that users upload.
 The website includes FE, BE and database and deployment.
@@ -11,7 +15,7 @@ Runtime Environment: NodeJS
 
 Language: Javascript
 
-Deployment: mua tên miền
+Deployment
 
 Database: PostgreSQL
 
