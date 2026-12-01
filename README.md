@@ -1,8 +1,8 @@
-Link: ​https://fiano.date
+Link: https://fiano.date
 
 Backend: https://api.fiano.date
 
-API: 
+API: https://api.fiano.date/api/docs (Swagger UI)
 
 # Interactive-piano-keyboard-website
 A web-based instrument that contain interactive piano keyboard (you can use both keyboard or mouse) and music sheet that users upload.
@@ -10,42 +10,41 @@ The website includes FE, BE and database and deployment.
 
 - Class project: Web app
 - Team members: Nguyen Thanh Binh, Nguyen Thi Ngoc Quynh
+- Repositories: [Frontend](https://github.com/irvine-qn/Interactive-piano-website-FrontEnd), [Backend](https://github.com/irvine-qn/Interactive-piano-website-Backend)
 
 
 # Technologies
-Runtime Environment: NodeJS
+Runtime Environment: NodeJS 24
 
 Language: Javascript
 
-Deployment
+Deployment: Frontend trên Cloudflare Workers (`fiano.date`), Backend trên Railway (`api.fiano.date`), database Neon. Merge vào `main` là tự deploy (xem mục *Deployment* bên dưới)
 
-Database: PostgreSQL
+Database: PostgreSQL 16 + Prisma ORM
 
-Rest API: 
+Rest API: Express 5, đường dẫn `/api/v1/...`, tài liệu Swagger ở `https://api.fiano.date/api/docs`
 
-Libraries: ReactJS
+Libraries: ReactJS 19, React Router 7, Zustand, Axios, Tone.js, VexFlow, Tailwind CSS 4
 
-Framework: Express.js
+Framework: Express.js (Backend), Vite (Frontend)
 
-Method tạo âm nhạc:
+Method tạo âm nhạc: Tone.js (Web Audio API) phát mẫu âm piano thật (bộ Salamander) qua `Tone.Sampler`; Workspace lên lịch nốt bằng `Tone.Transport` / `Tone.Part`. Bản nhạc (khuông nhạc) vẽ bằng VexFlow, nốt rơi (waterfall) vẽ bằng Canvas. Nhận đàn MIDI qua Web MIDI API.
 
 
 # Các feature chính
-Interactive Piano:
+Interactive Piano: đàn 88 phím ở trang chủ, chơi bằng chuột, cảm ứng, bàn phím máy tính hoặc đàn MIDI; có metronome.
 
-Music sheet upload: 
+Sheet Library: tìm kiếm, lọc theo độ khó / thể loại, sắp xếp, thích bài.
 
-Sign in (lưu nhạc, bản sheet upload): phải đăng nhập mới chơi được music sheet
+Piano Workspace: phát bài dạng nốt rơi hoặc khuông nhạc; chế độ **Auto Play** (bài tự phát) và **Play** (dừng ở từng hợp âm, chờ người chơi bấm đúng phím); đổi tốc độ 0.5x–1.5x.
+
+Music sheet upload: tải file MIDI lên, Backend chuyển thành bài nhạc; chọn track, đặt bài riêng tư / công khai, sửa, xoá.
+
+Sign in: khách vẫn xem Library và chơi các bài công khai; đăng nhập để thích bài, upload, lưu lịch sử chơi và sửa hồ sơ (avatar, ảnh bìa). Có xác thực email và quên mật khẩu.
 
 # Hướng phát triển: 
-- Cho phép hướng dẫn người dùng chơi music sheet theo bàn phím
+- Ứng dụng điện thoại, AI tạo giai điệu, lưu file trên Cloudinary, bộ sưu tập / playlist, đăng nhập Google
 
-
-# Ý tưởng cho các feature
-
-
-
-"How to use git reposity in practice"
 ---
 # Frontend
 
@@ -53,12 +52,15 @@ Frontend của project được xây dựng bằng **React + Vite + Tailwind CSS
 
 ## 🛠️ Technologies
 
-* React
-* Vite
-* Tailwind CSS
-* Axios
-* Lucide React
-* npm
+* React 19 + React Router 7
+* Vite 8
+* Tailwind CSS 4
+* Zustand (state)
+* Axios (gọi API)
+* Tone.js (âm thanh), VexFlow (khuông nhạc)
+* Lucide React (icon), React Markdown (trang *How to play*)
+* Vitest (unit test), ESLint
+* Cloudflare Workers + Wrangler (deploy), GitHub Actions (CI/CD)
 
 ---
 
@@ -68,7 +70,7 @@ Trước khi chạy project, cần cài:
 
 ### Node.js
 
-Khuyến nghị sử dụng **Node.js LTS**.
+Khuyến nghị **Node.js 24** (bản CI dùng để build và deploy).
 
 Kiểm tra Node.js:
 
@@ -136,25 +138,31 @@ http://localhost:5173
 Cấu trúc frontend hiện tại (feature-based: nghiệp vụ nằm trong `features/`, `pages/` chỉ ghép component):
 
 ```text
-frontend/
+Interactive-piano-website-FrontEnd/
+├── .github/workflows/ci.yml   # CI/CD: lint, test, build; push vào main thì deploy lên Cloudflare
+├── public/                    # favicon, logo, mascot, robots.txt
 ├── src/
-│   ├── assets/
-│   ├── components/common/     # Navbar, Footer dùng chung
-│   ├── config/api.js          # API_BASE_URL từ VITE_API_URL
+│   ├── assets/                # how-to-play.md
+│   ├── components/            # common/ (Navbar, Footer...), icons/
+│   ├── config/                # api.js (API_BASE_URL từ VITE_API_URL), auth.js, profile.js, routes.js (ROUTES)
 │   ├── features/
-│   │   ├── home/              # Virtual piano trang chủ
+│   │   ├── auth/              # Đăng nhập, đăng ký, quên / đặt lại mật khẩu, xác thực email
+│   │   ├── home/              # Virtual piano trang chủ, metronome
 │   │   ├── piano/audio/       # toneEngine (Tone.js Sampler) dùng chung Home + Workspace
-│   │   ├── workspace/         # Trang luyện tập: store, audio, canvas waterfall, bàn phím
-│   │   ├── upload/            # Upload sheet MIDI: api, config, hooks/useUploadForm, components (thẻ của trang /upload), utils
+│   │   ├── workspace/         # Trang luyện tập: store, audio (sheetPlayer, songClock), canvas waterfall + khuông nhạc, bàn phím, hooks
+│   │   ├── upload/            # Upload sheet MIDI: api, config, hooks/useUploadForm, components, utils
+│   │   ├── profile/           # Trang hồ sơ, sửa hồ sơ, ảnh, bài đã upload / đã thích, lịch sử chơi
 │   │   └── library/           # Sheet Library
-│   │       ├── api/           # libraryApi: getSheets, getTags
-│   │       ├── components/    # LibraryBrowser, LibraryToolbar, LibraryFilters, SheetGrid, SheetCard, SheetCover, Pagination
-│   │       ├── config/        # difficulty (nhãn + màu badge)
+│   │       ├── api/           # libraryApi: getSheets, getTags, like
+│   │       ├── components/    # LibraryBrowser, LibraryToolbar, LibraryFilters, SheetGrid, SheetCard, SheetCover, LikeButton, Pagination
+│   │       ├── config/        # difficulty (nhãn + màu badge), cover
 │   │       ├── hooks/         # useLibraryQuery (bộ lọc theo URL), useTags
-│   │       └── utils/         # pagination (dãy số trang)
-│   ├── lib/axios.js           # apiClient: baseURL `${VITE_API_URL}/api/v1`, chuẩn hoá lỗi
+│   │       └── utils/         # pagination, uploader
+│   ├── hooks/useOctaveView.jsx
+│   ├── lib/axios.js           # apiClient: baseURL `${VITE_API_URL}/api/v1`, gắn token, chuẩn hoá lỗi
 │   ├── pages/                 # HomePage, LibraryPage, WorkspacePage, UploadPage, NotFoundPage, auth/, profile/
-│   ├── routes/AppRoutes.jsx
+│   ├── routes/                # AppRoutes.jsx, RouteGuards.jsx (GuestRoute, ProtectedRoute)
+│   ├── store/useAuthStore.js  # Người dùng + token (lưu localStorage)
 │   ├── utils/format.js        # formatCount (45.2K), formatDuration (03:45)
 │   ├── App.jsx
 │   ├── index.css              # Design tokens (--color-*, --shadow-hard...)
@@ -166,8 +174,11 @@ frontend/
 ├── index.html
 ├── package.json
 ├── TASK_DECOMPOSITION.md      # WBS: danh sách task và trạng thái
-└── vite.config.js
+├── vite.config.js
+└── wrangler.jsonc             # Cấu hình deploy Cloudflare Workers (thư mục dist/, SPA fallback)
 ```
+
+File test (`*.test.js`) nằm cạnh code được test.
 
 > Trước khi sửa code dùng chung hoặc Workspace, đọc [`docs/NOTES.md`](docs/NOTES.md). Thay đổi nào ảnh hưởng tới cả team thì ghi thêm vào [`docs/CHANGELOG.md`](docs/CHANGELOG.md).
 
@@ -180,6 +191,7 @@ frontend/
 | `/workspace/:sheetId` | `WorkspacePage` | Luyện tập một bài, ví dụ `/workspace/canon-in-d` |
 | `/workspace` | → `/library` | Chưa chọn bài (vd. nút *Practice* trên Navbar) thì chuyển sang Library để chọn |
 | `/login`, `/register`, `/forgot-password` | `pages/auth/*` | Chỉ dành cho khách (`GuestRoute`), đã đăng nhập thì chuyển đi |
+| `/reset-password`, `/verify-email` | `pages/auth/*` | Mở từ link trong email (`?token=...`), ai cũng mở được |
 | `/profile` | `UserProfilePage` | Cần đăng nhập (`ProtectedRoute`), chưa đăng nhập thì về `/login`. Tab bài đã upload, bài đã lưu, lịch sử chơi |
 | `/profile/edit` | `EditProfilePage` | Cần đăng nhập. Sửa thông tin, đổi avatar và ảnh bìa |
 | `/upload` | `UploadPage` | Tải file MIDI lên thành bài nhạc (cần đăng nhập). 1 trang 2 cột theo thiết kế `User_Upload_Sheet_Cartoon` |
@@ -205,7 +217,7 @@ Các trạng thái: khung xương khi tải lần đầu, giữ lưới cũ (là
 
 Ảnh bìa (`SheetCover`) vẽ bằng CSS/SVG, không dùng file ảnh: màu nền theo `coverColor` của bài, nốt nhạc và góc nghiêng sinh cố định theo `id` (mỗi bài một bìa, tải lại không đổi).
 
-Nút Like / Add to collection sẽ được thêm khi có Feature User.
+Nút **Like** trên card (cần đăng nhập) gọi `POST /api/v1/sheets/:id/like`; bài đã thích hiện ở tab *Saved collections* của trang hồ sơ. Bài `PRIVATE` không xuất hiện trong Library (chỉ người upload thấy, ở trang hồ sơ).
 
 ---
 
@@ -221,15 +233,23 @@ Vite được sử dụng để chạy development server và build project.
 
 ### Axios
 
-Dùng để gọi API từ Frontend đến Backend.
+Dùng để gọi API từ Frontend đến Backend. Luôn dùng `apiClient` trong `src/lib/axios.js` (đã có `baseURL = ${VITE_API_URL}/api/v1`, tự gắn token và chuẩn hoá lỗi), không gọi `axios` trực tiếp với URL cứng.
 
 Ví dụ:
 
 ```javascript
-import axios from "axios";
+import apiClient from "../../../lib/axios";
 
-const response = await axios.get("http://localhost:5000/api/example");
+const { data } = await apiClient.get("/sheets", { params: { page: 1 } });
 ```
+
+Danh sách API: Swagger UI ở `https://api.fiano.date/api/docs` (local `http://localhost:5000/api/docs`).
+
+### Tone.js, VexFlow, Zustand
+
+* **Tone.js:** phát âm thanh (`features/piano/audio/toneEngine.js`) và đồng hồ bài nhạc của Workspace (`features/workspace/audio/`).
+* **VexFlow:** vẽ khuông nhạc ở Workspace (`features/workspace/canvas/sheetMusicScore.jsx`).
+* **Zustand:** state dùng chung (`store/useAuthStore.js`, `features/workspace/store/useWorkspaceStore.js`).
 
 ### Lucide React
 
@@ -280,51 +300,47 @@ npm run build
 npm run preview
 ```
 
+### Kiểm tra code
+
+```bash
+npm run lint      # ESLint
+npm test          # Vitest (49 test), CI cũng chạy trên mọi PR
+```
+
 ---
 
 # 🔄 Development Workflow
 
-Sau khi clone project, mỗi thành viên có thể làm theo quy trình:
+Clone và chạy lần đầu:
 
 ```bash
-git clone <repository-url>
-
-cd project-name
-
-cd frontend
-
+git clone https://github.com/irvine-qn/Interactive-piano-website-FrontEnd.git
+cd Interactive-piano-website-FrontEnd
 npm install
-
 npm run dev
 ```
 
-Sau khi code:
+Nhánh: `develop` là nhánh làm việc, `main` là production (**merge vào `main` là tự deploy lên `fiano.date`**).
+
+Mỗi việc làm trên một nhánh riêng tách từ `develop`:
 
 ```bash
-git status
-
-git add .
-
-git commit -m "feat: add homepage"
-
-git push
+git checkout develop
+git pull origin develop
+git checkout -b ten-viec
 ```
 
-Nếu làm việc theo branch:
-
-```bash
-git checkout -b feature/homepage
-```
-
-Sau khi hoàn thành:
+Sau khi code (chạy `npm run lint`, `npm test`, `npm run build` trước):
 
 ```bash
 git add .
-git commit -m "feat: add homepage"
-git push -u origin feature/homepage
+git commit -m "feat(scope): short description"
+git push -u origin ten-viec
 ```
 
-Sau đó tạo **Pull Request** trên GitHub để merge vào branch chính.
+Sau đó tạo **Pull Request** vào `develop`. GitHub Actions chạy lint, test và build trên PR; chỉ merge khi có dấu ✅. Khi phát hành thì tạo PR `develop` → `main`.
+
+Commit message theo Conventional Commits (`feat`, `fix`, `docs`, `test`, `ci`, `chore`, `refactor`), viết tiếng Anh.
 
 ---
 
@@ -369,7 +385,9 @@ Frontend chỉ có một biến môi trường:
 VITE_API_URL=http://localhost:5000
 ```
 
-Nếu không tạo file `.env`, code mặc định dùng `http://localhost:5000` (xem `src/config/api.js`). Chỉ cần tạo `.env` khi Backend chạy ở địa chỉ khác.
+Nếu không đặt `VITE_API_URL`, code dùng `<giao thức>//<tên máy đang mở trang>:5000` (xem `src/config/api.js`): mở `http://localhost:5173` thì gọi `http://localhost:5000`, mở bằng IP mạng LAN trên điện thoại thì gọi Backend ở cùng IP. Chỉ cần tạo `.env` khi Backend chạy ở địa chỉ khác.
+
+Bản production được build với `VITE_API_URL=https://api.fiano.date` (khai báo trong job `deploy` của `.github/workflows/ci.yml`). Giá trị này gắn vào code lúc build, đổi thì phải build lại.
 
 > `.env` đã nằm trong `.gitignore`. Mọi biến `VITE_*` đều bị đưa thẳng vào JS gửi xuống trình duyệt, nên **không bao giờ đặt secret/API key** vào env của Frontend.
 
@@ -441,7 +459,8 @@ Hãy truy cập URL được hiển thị trong terminal.
 Khi có thay đổi mới từ GitHub:
 
 ```bash
-git pull origin main
+git checkout develop
+git pull origin develop
 ```
 
 Sau đó cài thêm dependencies nếu `package.json` đã thay đổi:
@@ -452,24 +471,21 @@ npm install
 
 Xem mục **Cần làm sau khi pull** trong [`docs/CHANGELOG.md`](docs/CHANGELOG.md) của cả 2 repo (Backend có thể cần cập nhật database).
 
-Chạy
-
-
 ---
 
-# React + Vite
+# 🌐 Deployment
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+| Phần | Ở đâu |
+| --- | --- |
+| Frontend | Cloudflare Workers (static assets), Worker `fiano`, domain `https://fiano.date` và `https://www.fiano.date` |
+| Backend | Railway, `https://api.fiano.date` (repo Backend, README mục 16) |
+| Tên miền, DNS | Cloudflare (`fiano.date`) |
 
-Currently, two official plugins are available:
+**CI/CD** (`.github/workflows/ci.yml`):
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+1. Mỗi PR và mỗi lần push vào `develop` / `main`: `npm ci` → `npm run lint` → `npm test` → `npm run build`.
+2. Push vào `main` và bước 1 qua: job `deploy` build lại với `VITE_API_URL=https://api.fiano.date` rồi chạy `npx wrangler@4 deploy` theo `wrangler.jsonc`. Job dùng 2 repository secret `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` (chủ repo quản lý).
 
-## React Compiler
+`wrangler.jsonc` bật `not_found_handling: "single-page-application"` nên mọi đường dẫn (`/library`, `/workspace/...`) đều trả `index.html` cho React Router.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+Deploy tay (chỉ khi CI hỏng): `npx wrangler login`, rồi build với `VITE_API_URL=https://api.fiano.date` và `npx wrangler@4 deploy`. Lưu ý khi sửa: [`docs/NOTES.md`](docs/NOTES.md) mục 5b.
