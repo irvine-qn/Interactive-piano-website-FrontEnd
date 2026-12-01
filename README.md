@@ -43,7 +43,10 @@ Music sheet upload: tải file MIDI lên, Backend chuyển thành bài nhạc; c
 Sign in: khách vẫn xem Library và chơi các bài công khai; đăng nhập để thích bài, upload, lưu lịch sử chơi và sửa hồ sơ (avatar, ảnh bìa). Có xác thực email và quên mật khẩu.
 
 # Hướng phát triển: 
-- Ứng dụng điện thoại, AI tạo giai điệu, lưu file trên Cloudinary, bộ sưu tập / playlist, đăng nhập Google
+- **Trang quản trị (admin):** kiểm duyệt bài upload và tài khoản. Hiện cột `role` có lưu nhưng chưa có quyền admin nào; bài rác chỉ xoá được trực tiếp trong database
+- Lưu ảnh hồ sơ (avatar, ảnh bìa) và file MIDI trên Cloudinary thay cho PostgreSQL
+- Hạn mức upload cho mỗi tài khoản
+- Ứng dụng điện thoại, AI tạo giai điệu, bộ sưu tập / playlist, đăng nhập Google
 
 ---
 # Frontend
