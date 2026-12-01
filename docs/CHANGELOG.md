@@ -5,6 +5,21 @@ Mục **Cần làm sau khi pull** là các lệnh phải chạy trên máy của
 
 ---
 
+## 2026-12-01 – Test Play mode, accessibility, cập nhật thư viện
+
+- **Test Play mode** (`features/workspace/audio/sheetPlayer.test.js`, 7 test, Tone.js được giả lập): dừng đúng ở hợp âm, chỉ đi tiếp khi bấm đủ nốt bắt buộc, bấm sớm ≤ 400 ms vẫn được tính, Auto Play không dừng, bấm nốt đầu thì bắt đầu bài.
+- **Accessibility:** dải Shortcuts dùng `title` thay cho `aria-label` trên `<span>` (Lighthouse báo `aria-prohibited-attr`). Giao diện không đổi.
+- `npm audit fix`: `react-router-dom` 7.18.7, `cross-spawn` 7.1.2. `npm audit` còn 0 lỗi.
+
+**Cần làm sau khi pull:** `npm install`.
+
+## 2026-12-01 – CI và tự deploy bằng GitHub Actions
+
+- Thêm `.github/workflows/ci.yml`: mỗi PR và mỗi lần push vào `develop` / `main` chạy `npm ci`, `npm run lint`, `npm test`, `npm run build` (Node 24).
+- Push vào `main` và CI qua: job `deploy` build với `VITE_API_URL=https://api.fiano.date` rồi `npx wrangler deploy`. Cần secret `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` trên repo; chưa có thì job bỏ qua.
+
+**Cần làm sau khi pull:** không có.
+
 ## 2026-11-26 – Chuẩn bị deploy lên Cloudflare Workers
 
 - Thêm `wrangler.jsonc`: deploy thư mục `dist/` lên Cloudflare Workers (Static Assets), mọi đường dẫn của React Router trả `index.html`.

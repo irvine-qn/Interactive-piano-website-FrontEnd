@@ -1,0 +1,84 @@
+# CI/CD cho Frontend.
+#   - Mỗi PR và mỗi lần push vào develop / main: lint + test + build (job "test").
+#   - Push vào main và job "test" qua: build với API production rồi deploy lên Cloudflare Workers
+#     (job "deploy"). Cần 2 repository secret do chủ repo thêm: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID.
+#     Chưa có secret thì job deploy bỏ qua (không báo lỗi), deploy vẫn làm tay như cũ.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main, develop]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }} # không huỷ giữa chừng một lần deploy
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Lint, test and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - run: npm run lint
+
+      - run: npm test
+
+      # Chỉ kiểm tra build được; bản deploy build lại ở job dưới với VITE_API_URL production
+      - run: npm run build
+
+  deploy:
+    name: Deploy to Cloudflare Workers
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: production
+      url: https://fiano.date
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      # Không phải bí mật: URL Backend gắn vào code lúc build
+      VITE_API_URL: https://api.fiano.date
+    steps:
+      - name: Check Cloudflare secrets
+        id: secrets
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::notice::CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID chưa được thêm, bỏ qua deploy tự động."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - if: steps.secrets.outputs.ready == 'true'
+        uses: actions/checkout@v4
+
+      - if: steps.secrets.outputs.ready == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - if: steps.secrets.outputs.ready == 'true'
+        run: npm ci
+
+      - if: steps.secrets.outputs.ready == 'true'
+        run: npm run build
+
+      # wrangler đọc CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID từ env và cấu hình trong wrangler.jsonc
+      - if: steps.secrets.outputs.ready == 'true'
+        run: npx --yes wrangler@4 deploy
