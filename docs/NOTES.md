@@ -115,15 +115,16 @@ Hướng dẫn cài đặt, cấu trúc thư mục, routes và quy ước Tailwi
 
 ## 5b. Production (Cloudflare Workers)
 
-- **Merge vào `main` là deploy.** Cloudflare Workers Builds chạy `npm run build` rồi `npx wrangler deploy` theo `wrangler.jsonc`.
-- **`VITE_API_URL` đặt ở mục *Build variables*** trên Cloudflare, không phải biến runtime: Vite gắn giá trị vào code lúc build. Đổi URL Backend thì phải build lại.
+- **Merge vào `main` là deploy.** GitHub Actions (`.github/workflows/ci.yml`, job `deploy`) chạy lint + test + build, qua thì build lại với `VITE_API_URL=https://api.fiano.date` và `npx wrangler deploy` theo `wrangler.jsonc`. Job cần 2 repository secret `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` (chỉ chủ repo thêm được); chưa có thì job bỏ qua, deploy tay như cũ. Không dùng Cloudflare Workers Builds: Cloudflare không thấy repo nằm trong tài khoản GitHub cá nhân của người khác.
+- **CI:** mỗi PR và mỗi lần push vào `develop` / `main` chạy `npm ci`, `npm run lint`, `npm test`, `npm run build` (Node 24). PR có dấu ❌ thì sửa trước khi merge.
+- **`VITE_API_URL` gắn vào code lúc build** (khai báo trong job `deploy` của workflow; deploy tay thì đặt biến này trước `npm run build`). Đổi URL Backend thì phải build lại.
 - `wrangler.jsonc` bật `not_found_handling: "single-page-application"`: mọi đường dẫn không phải file đều trả `index.html` cho React Router. Đừng thêm `public/404.html`.
 - Domain Frontend mới (vd thêm `www`) thì thêm vào `CORS_ORIGIN` của Backend, nếu không trình duyệt chặn request.
 - Test component FE: chưa viết.
 
 ## 6. Kiểm tra trước khi tạo PR
 
-1. `npm run lint`, `npm test` và `npm run build` không lỗi (cảnh báo chunk VexFlow lớn hơn 500 kB là bình thường).
+1. `npm run lint`, `npm test` và `npm run build` không lỗi (cảnh báo chunk VexFlow lớn hơn 500 kB là bình thường). CI chạy lại đúng 3 lệnh này trên mọi PR.
 2. Chạy Backend (PostgreSQL bật, đã migrate và seed), `npm run dev`, rồi mở thử:
    - `/`: Home chơi được bằng chuột và phím, metronome chạy, Octave Shift của Home đúng.
    - `/library`: tìm kiếm, lọc, sắp xếp, phân trang; bấm *Practice* mở Workspace.
